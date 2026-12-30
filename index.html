@@ -376,7 +376,40 @@ document.addEventListener('pointerdown', ac, {capture:true});
 function rr(c, x, y, w, h, r){ c.beginPath(); if (c.roundRect) c.roundRect(x, y, w, h, r); else c.rect(x, y, w, h); }
 function circ(c, x, y, r, fill){ c.beginPath(); c.arc(x, y, r, 0, Math.PI*2); c.fillStyle = fill; c.fill(); }
 function starPath(c, cx, cy, R, r){ c.beginPath(); for (let i=0;i<10;i++){ const a = -Math.PI/2 + i*Math.PI/5, rad = i%2 ? r : R; c.lineTo(cx + Math.cos(a)*rad, cy + Math.sin(a)*rad); } c.closePath(); }
+const CAPI3={ok:false,im:new Image(),W:200,H:304,X:96,Y:298};CAPI3.im.onload=()=>{CAPI3.ok=true;};CAPI3.im.src='img/capi.webp?v=1';
+// pinta un fotograma con los pies en (x,y) y la altura dada
+function capi3(c,f,x,y,alto,im){const k=alto/280,q=CAPI3;c.drawImage(im||q.im,f*q.W,0,q.W,q.H,x-q.X*k,y-q.Y*k,q.W*k,q.H*k);}
+const CAPI_CAB=[[94,87.1],[94,87.1],[112.2,98.7],[112.2,98.5],[112.2,100.1],[112.2,101.5],[112.2,98.7],[112.2,98.5],[112.2,100.1],[112.2,101.5],[116.2,107.3],[110,107.3]];
+const CAPI_G={ok:false,im:new Image()};CAPI_G.im.onload=()=>{CAPI_G.ok=true;};CAPI_G.im.src='img/capi-gorro.webp?v=1';
+// Cada disfraz tiñe la túnica y el pantalón; el gorro se dibuja encima
+const capiTinte = {};
+function capiHoja(C){
+  if (C.id === 'capitulin') return CAPI3.im;
+  if (capiTinte[C.id]) return capiTinte[C.id];
+  const k = document.createElement('canvas'), im = CAPI_G.im; k.width = im.naturalWidth; k.height = im.naturalHeight;
+  const q = k.getContext('2d', {willReadFrequently:true}); q.drawImage(im, 0, 0);
+  const hx = s => [1,3,5].map(i => parseInt(s.slice(i, i+2), 16)), A = hx(C.shirt), B = hx(C.pants);
+  try {
+    const d = q.getImageData(0, 0, k.width, k.height), p = d.data;
+    for (let i = 0; i < p.length; i += 4) {
+      const y = (i >> 2) / k.width | 0, r = p[i], g = p[i+1], b = p[i+2]; if (!p[i+3] || y < 128) continue;
+      if (r > 40 && g < r*.45 && b < r*.45) { const l = Math.min(1.25, r/205); for (let j=0;j<3;j++) p[i+j] = Math.min(255, A[j]*l); }
+      else if (y > 195 && b > r*1.22 && b > g) { const l = Math.min(1.3, b/140); for (let j=0;j<3;j++) p[i+j] = Math.min(255, B[j]*l); }
+    }
+    q.putImageData(d, 0, 0);
+  } catch (e) {}
+  return capiTinte[C.id] = k;
+}
+function drawCapi3(c, o){
+  const C = COSTUMES.find(k => k.id === o.costume) || COSTUMES[0], propio = C.id === 'capitulin';
+  const anda = Math.abs(o.walk || 0) > .3;
+  let f = o.air ? 10 : o.hurt ? 1 : o.party ? (propio ? 12 : 10) : anda ? 2 + Math.floor((o.walk || 0) / .62) % 8 : o.blink ? 1 : 0;
+  c.save(); capi3(c, f, 60, 161, 160, capiHoja(C));
+  if (!propio) { const k = 160/280, h = CAPI_CAB[f]; c.translate(60 + (h[0]-96)*k, 161 + (h[1]-298)*k); c.rotate(-.08); c.scale(1.02, 1.02); c.translate(-60, -46); c.lineJoin = 'round'; gorroCapi(c, C, true); }
+  c.restore();
+}
 function drawCapi(c, o){
+  if (CAPI3.ok && CAPI_G.ok) { drawCapi3(c, o); return; }
   const C = COSTUMES.find(k => k.id === o.costume) || COSTUMES[0];
   const ph = o.walk || 0, air = !!o.air, party = !!o.party, hurt = !!o.hurt;
   const leg = air ? 0.35 : Math.sin(ph) * 0.45;
@@ -437,6 +470,9 @@ function drawCapi(c, o){
   else { c.moveTo(51, 70); c.quadraticCurveTo(60, 79, 69, 70); c.stroke(); }
   // Sombreros
   c.lineJoin = 'round';
+  gorroCapi(c, C);
+}
+function gorroCapi(c, C, nuevo){
   switch (C.id) {
     case 'capitulin':
       c.beginPath(); c.moveTo(42,22); c.lineTo(45,5); c.lineTo(53,14); c.lineTo(60,1); c.lineTo(67,14); c.lineTo(75,5); c.lineTo(78,22); c.closePath();
@@ -444,8 +480,8 @@ function drawCapi(c, o){
     case 'pirata':
       c.beginPath(); c.moveTo(22,30); c.quadraticCurveTo(60,-6,98,30); c.quadraticCurveTo(60,18,22,30); c.fillStyle = '#1f2937'; c.fill();
       circ(c, 60, 15, 5, '#fff'); c.fillStyle = '#1f2937'; c.fillRect(57.5, 15, 1.5, 1.5); c.fillRect(61, 15, 1.5, 1.5);
-      c.strokeStyle = '#1f2937'; c.lineWidth = 2; c.beginPath(); c.moveTo(34, 46); c.lineTo(86, 64); c.stroke();
-      c.beginPath(); c.ellipse(71, 58, 7, 7, 0, 0, Math.PI*2); c.fillStyle = '#1f2937'; c.fill(); break;
+      c.strokeStyle = '#1f2937'; c.lineWidth = 2; c.beginPath(); if (nuevo) { c.moveTo(24, 40); c.lineTo(94, 62); } else { c.moveTo(34, 46); c.lineTo(86, 64); } c.stroke();
+      c.beginPath(); c.ellipse(nuevo ? 75 : 71, nuevo ? 56 : 58, nuevo ? 8 : 7, nuevo ? 8 : 7, 0, 0, Math.PI*2); c.fillStyle = '#1f2937'; c.fill(); break;
     case 'astronauta':
       c.beginPath(); c.moveTo(60, 20); c.lineTo(60, 8); c.strokeStyle = '#94a3b8'; c.lineWidth = 3; c.stroke(); circ(c, 60, 7, 4, '#ef4444');
       c.beginPath(); c.arc(60, 54, 40, 0, Math.PI*2); c.fillStyle = 'rgba(186,230,253,.28)'; c.fill(); c.strokeStyle = '#94a3b8'; c.lineWidth = 4; c.stroke();
@@ -479,6 +515,7 @@ function paintCapi(canvas, costume, pose={}){
   c.setTransform(1,0,0,1,0,0); c.clearRect(0, 0, canvas.width, canvas.height);
   const k = canvas.width / 120, top = 30 * k;
   c.setTransform(k*0.85, 0, 0, k*0.85, canvas.width*0.075, top*0.85);
+  if (!(CAPI3.ok && CAPI_G.ok) && !canvas._espera) { canvas._espera = 1; [CAPI3.im, CAPI_G.im].forEach(im => im.addEventListener('load', () => paintCapi(canvas, costume, pose))); }
   c.globalAlpha = .12; c.beginPath(); c.ellipse(60, 163, 32, 5, 0, 0, Math.PI*2); c.fillStyle = '#0f172a'; c.fill(); c.globalAlpha = 1;
   drawCapi(c, Object.assign({costume}, pose));
 }
@@ -971,6 +1008,19 @@ if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catc
 <!-- © Víctor Manuel Única Salas · CEIP Capitulaciones de Santa Fe · CC BY-NC-SA 4.0 · CAPI-superlector-3f696097fc -->
 <script>
 (function(){var A='Víctor Manuel Única Salas · CEIP Capitulaciones de Santa Fe',O='https://vunisal706-droid.github.io/superlector/',H='CAPI-superlector-3f696097fc';window.__capiAutoria={autor:A,original:O,huella:H,licencia:'CC BY-NC-SA 4.0'};function poner(){if(!document.body||document.getElementById('capi-autoria'))return;var d=document.createElement('div');d.id='capi-autoria';d.setAttribute('aria-hidden','true');d.textContent='\u00a9 CEIP Capitulaciones \u00b7 CC BY-NC-SA';d.title=A+' \u00b7 '+H;d.style.cssText='position:fixed;left:6px;bottom:4px;z-index:2147483000;font:10px/1.2 system-ui,sans-serif;color:rgba(60,60,60,.6);background:rgba(255,255,255,.55);padding:1px 5px;border-radius:6px;pointer-events:none';document.body.appendChild(d);var h=location.hostname,ok=!h||/(^|\.)vunisal706-droid\.github\.io$|(^|\.)colegiocapitulaciones\.com$|^localhost$|^127\.0\.0\.1$/.test(h);if(!ok&&!document.getElementById('capi-original')){var b=document.createElement('div');b.id='capi-original';b.innerHTML='Este juego es una obra del <b>CEIP Capitulaciones de Santa Fe</b> ('+A.split(' \u00b7')[0]+'). <a href="'+O+'" style="color:#ffd54a">Juega a la versi\u00f3n original</a>';b.style.cssText='position:fixed;top:0;left:0;right:0;z-index:2147483001;background:#0b3a7e;color:#fff;font:13px/1.4 system-ui,sans-serif;padding:6px 10px;text-align:center';document.body.appendChild(b)}}if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',poner);else poner();})();
+</script>
+<script>
+/* Aviso de novedades: sale una sola vez en cada dispositivo */
+(function(){
+  var K='superlector-novedad',ID='2026-12-30-capitulin';
+  try{if(localStorage.getItem(K)===ID)return;}catch(e){return;}
+  function ver(){var d=document.createElement('div');d.setAttribute('role','status');
+  d.style.cssText='position:fixed;left:50%;bottom:14px;transform:translateX(-50%);z-index:9999;width:max-content;max-width:calc(100% - 28px);background:#fff;color:#1e293b;border:2px solid #f59e0b;border-radius:14px;padding:10px 14px;font:16px/1.35 Arial,sans-serif;display:flex;gap:12px;align-items:center;box-shadow:0 8px 22px rgba(0,0,0,.22)';
+  d.innerHTML='<span><b>Novedad:</b> Capitulín estrena aspecto.</span><button type="button" style="border:0;background:#ffb400;color:#222;font:bold 16px Arial;border-radius:9px;padding:8px 14px;cursor:pointer">Vale</button>';
+  function fuera(){try{localStorage.setItem(K,ID);}catch(e){}d.remove();}
+  d.querySelector('button').onclick=fuera;setTimeout(fuera,9000);document.body.appendChild(d);}
+  setTimeout(ver,900);
+})();
 </script>
 </body>
 </html>

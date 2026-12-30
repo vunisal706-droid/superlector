@@ -1,7 +1,7 @@
 // SuperLector — red primero: siempre llega la última versión publicada;
 // la caché solo se usa si no hay conexión.
-const CACHE = 'superlector-v2-b2610131842';
-const ASSETS = ['./', './index.html', './manifest.json', './icon.svg', './icon-192.png', './icon-512.png'];
+const CACHE = 'superlector-v2-b2612301700';
+const ASSETS = ['./', './index.html', './manifest.json', './img/capi.webp', './img/capi-gorro.webp', './icon.svg', './icon-192.png', './icon-512.png'];
 
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(ASSETS)));
